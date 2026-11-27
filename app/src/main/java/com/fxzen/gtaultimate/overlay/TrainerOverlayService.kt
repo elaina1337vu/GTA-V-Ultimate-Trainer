@@ -10,10 +10,12 @@ import android.view.WindowManager
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 
 class TrainerOverlayService : Service() {
     private var windowManager: WindowManager? = null
     private var panel: LinearLayout? = null
+    private var statusText: TextView? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -30,19 +32,47 @@ class TrainerOverlayService : Service() {
             setBackgroundColor(0xEE17191F.toInt())
         }
         layout.addView(TextView(this).apply {
-            text = "GTA V TRAINER  •  v1.0"
+            text = "GTA V TRAINER • Fuzzy 1.16.1"
             textSize = 16f
             setTextColor(0xFFFF8A32.toInt())
         })
-        listOf("Player Trainer", "Vehicle Spawner", "Skin Selector", "Weather / Teleport", "OpenIV Android").forEach { label ->
+        statusText = TextView(this).apply {
+            text = "Pilih modul. Perintah gameplay memerlukan adapter di sisi game."
+            textSize = 12f
+            setTextColor(0xFFFFFFFF.toInt())
+            setPadding(0, 10, 0, 10)
+        }
+        layout.addView(statusText)
+        val modules = listOf(
+            "Player Trainer" to "Belum tersedia: game-side adapter belum terpasang.",
+            "Vehicle Spawner" to "Belum tersedia: perlu adapter dan katalog model game.",
+            "Skin Selector" to "Belum tersedia: perlu adapter model karakter.",
+            "Weather & Time" to "Belum tersedia: perlu adapter gameplay.",
+            "Teleport" to "Belum tersedia: perlu adapter gameplay.",
+            "OpenIV Android" to "RPF editor belum tersedia. Gunakan backup sebelum modifikasi."
+        )
+        modules.forEach { (label, explanation) ->
             layout.addView(Button(this).apply {
-                text = "$label  •  module"
+                text = label
                 isAllCaps = false
                 setOnClickListener {
-                    // Navigation/action hooks are intentionally placeholders until the game adapter is validated.
+                    statusText?.text = explanation
+                    Toast.makeText(this@TrainerOverlayService, explanation, Toast.LENGTH_LONG).show()
                 }
             })
         }
+        layout.addView(Button(this).apply {
+            text = "Buka GTA V Fuzzy"
+            isAllCaps = false
+            setOnClickListener {
+                val launch = packageManager.getLaunchIntentForPackage("com.thegwchr.fuzzy")
+                if (launch == null) Toast.makeText(this, "GTA V Fuzzy tidak ditemukan.", Toast.LENGTH_SHORT).show()
+                else {
+                    launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    startActivity(launch)
+                }
+            }
+        })
         layout.addView(Button(this).apply {
             text = "Tutup Overlay"
             setOnClickListener { stopSelf() }
